@@ -117,6 +117,17 @@ Docker konfigurácia sprístupní aplikáciu na [http://localhost](http://localh
 docker compose down
 ```
 
+## Autentifikácia a testovacie účty
+
+Aplikácia podporuje registráciu, prihlásenie a odhlásenie. Heslá sa pri registrácii ukladajú cez `password_hash()` ako bezpečné PHP hash-e. Prístupové pravidlá sa kontrolujú na serveri v metódách `authorize()`.
+
+| Používateľské meno | Heslo | Rola | Dostupnosť |
+|---|---|---|---|
+| `author` | `admin` | `author` | Editor, databáza sveta a poznámky |
+| `admin` | `admin` | `admin` | Rovnaký prístup ako autor plus administrácia |
+
+Chránené adresy napríklad `?c=home&a=editor`, `?c=world`, `?c=note` a `?c=admin` presmerujú neprihláseného používateľa na prihlásenie. Prístup k administrácii má iba role `admin`; pri prihlásení autorom ostáva administrácia zakázaná s HTTP 403.
+
 Prehľad aplikácie obsluhuje akcia `HomeController::index` a editor akcia `HomeController::editor`. Obe stránky
 zdieľajú `root` layout; ich obsah je v samostatných pohľadoch a štýly sú v `public/css`. Pôvodná statická verzia
 zostáva v priečinku `html`.

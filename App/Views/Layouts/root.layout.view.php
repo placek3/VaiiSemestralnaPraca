@@ -2,6 +2,7 @@
 
 /** @var string $contentHTML */
 /** @var \Framework\Support\LinkGenerator $link */
+/** @var \Framework\Auth\AppUser $user */
 $currentPage = $_GET['a'] ?? 'index';
 $currentController = $_GET['c'] ?? 'home';
 $isEditor = $currentPage === 'editor';
@@ -39,10 +40,17 @@ $pageTitle = $isEditor ? 'Editor' : ($isWorld ? 'Databáza sveta' : ($isNotes ? 
                 <input id="search" type="search" placeholder="Vyhľadávanie">
                 <button type="submit">Hľadať</button>
             </form>
-            <button class="profile" type="button">
-                <span class="profile-avatar" aria-hidden="true">J</span>
-                <span>@Jozko3</span>
-            </button>
+            <?php if ($user->isLoggedIn()): ?>
+                <a class="profile" href="<?= $link->url('auth.logout') ?>" title="Odhlásiť sa">
+                    <span class="profile-avatar" aria-hidden="true"><?= htmlspecialchars(substr($user->getName(), 0, 1), ENT_QUOTES, 'UTF-8') ?></span>
+                    <span><?= htmlspecialchars($user->getName(), ENT_QUOTES, 'UTF-8') ?></span>
+                </a>
+            <?php else: ?>
+                <a class="profile" href="<?= $link->url('auth.login') ?>">
+                    <span class="profile-avatar" aria-hidden="true">?</span>
+                    <span>Prihlásiť sa</span>
+                </a>
+            <?php endif; ?>
         </header>
 
         <div class="workspace">
@@ -68,6 +76,15 @@ $pageTitle = $isEditor ? 'Editor' : ($isWorld ? 'Databáza sveta' : ($isNotes ? 
                     href="<?= $link->url('note.index') ?>"
                     <?= $isNotes ? 'aria-current="page"' : '' ?>
                 >Poznámky</a>
+                <?php
+                $identity = $user->getIdentity();
+                ?>
+                <?php if ($identity !== null && method_exists($identity, 'getRole') && $identity->getRole() === 'admin'): ?>
+                    <a
+                        class="nav-link"
+                        href="<?= $link->url('admin.index') ?>"
+                    >Administrácia</a>
+                <?php endif; ?>
             </nav>
 
             <?= $contentHTML ?>

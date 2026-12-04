@@ -27,7 +27,11 @@ class AdminController extends BaseController
      */
     public function authorize(Request $request, string $action): bool
     {
-        return $this->user->isLoggedIn();
+        $identity = $this->user->getIdentity();
+        return $this->user->isLoggedIn()
+            && $identity !== null
+            && method_exists($identity, 'getRole')
+            && $identity->getRole() === 'admin';
     }
 
     /**

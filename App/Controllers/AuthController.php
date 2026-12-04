@@ -8,6 +8,7 @@ use Framework\Core\BaseController;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 use Framework\Http\Responses\ViewResponse;
+use Framework\DB\Connection;
 
 /**
  * Class AuthController
@@ -49,7 +50,11 @@ class AuthController extends BaseController
         if ($request->hasValue('submit')) {
             $logged = $this->app->getAuthenticator()->login($request->value('username'), $request->value('password'));
             if ($logged) {
-                return $this->redirect($this->url("admin.index"));
+                $identity = $this->app->getAppUser()->getIdentity();
+                if ($identity !== null && method_exists($identity, 'getRole') && $identity->getRole() === 'admin') {
+                    return $this->redirect($this->url("admin.index"));
+                }
+                return $this->redirect($this->url("home.index"));
             }
         }
 
@@ -69,5 +74,50 @@ class AuthController extends BaseController
     {
         $this->app->getAuthenticator()->logout();
         return $this->html();
+    }
+
+    public function register(Request $request): Response
+    {
+        $message = null;
+        $error = null;
+
+        if ($request->hasValue('submit')) {
+            $username = trim((string)$request->value('username'));
+            $password = (string)$request->value('password');
+            $passwordConfirm = (string)$request->value('password_confirm');
+
+            if (strlen($username) < 3) {
+                $error = 'Používateľské meno musí mať aspoň 3 znaky.';
+            } elseif (strlen($password) < 8) {
+                $error = 'Heslo musí mať aspoň 8 znakov.';
+            } elseif ($password !== $passwordConfirm) {
+                $error = 'Heslá sa nezhodujú.';
+            } else {
+                $statement = Connection::getInstance()->prepare(
+                    'SELECT id FROM users WHERE username = ?'
+                );
+                $statement->execute([$username]);
+                if ($statement->fetchColumn() !== false) {
+                    $error = 'Používateľské meno je už obsadené.';
+                } else {
+                    $statement = Connection::getInstance()->prepare(
+                        'INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)'
+                    );
+                    $statement->execute([
+                        $username,
+                        password_hash($password, PASSWORD_DEFAULT),
+                        'author',
+                    ]);
+
+                    $logged = $this->app->getAuthenticator()->login($username, $password);
+                    if ($logged) {
+                        return $this->redirect($this->url('home.index'));
+                    }
+                    $error = 'Registrácia sa podarila, ale automatické prihlásenie zlyhalo.';
+                }
+            }
+        }
+
+        return $this->html(['error' => $error, 'message' => $message], 'register');
     }
 }
